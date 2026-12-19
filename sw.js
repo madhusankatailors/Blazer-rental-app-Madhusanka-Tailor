@@ -1,4 +1,4 @@
-const CACHE_NAME = "madhusanka-tailors-shell-v11-billing-saved-list";
+const CACHE_NAME = "madhusanka-tailors-shell-v12-three-modules";
 const APP_SHELL = [
   "./",
   "./index.html",

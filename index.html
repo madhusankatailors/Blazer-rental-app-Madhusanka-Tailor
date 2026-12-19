@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <base href="./">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <title>Blazer Rental Management | Madhusanka Tailors</title>
   <script>
     // Chrome blocks downloads from insecure hosted pages. Firebase Hosting
@@ -30,7 +33,7 @@
             xs: '480px',
           },
           colors: {
-            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 800: '#075985' }
+            brand: { 50: '#e9f5f3', 100: '#d9eeeb', 200: '#b9ddd8', 300: '#8bc4bd', 500: '#287b79', 600: '#0c566b', 700: '#083f50', 800: '#083b4b' }
           }
         }
       }
@@ -377,7 +380,7 @@
             <select id="status"
               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 bg-white">
               <option value="Pending" data-i18n-option="statusPending">Pending</option>
-              <option value="Returned" data-i18n-option="statusReturned">Returned</option>
+              <option value="Returned" disabled data-i18n-option="statusReturned">Returned</option>
             </select>
           </div>
 
@@ -550,6 +553,19 @@
       <div id="detailModalActions" class="detail-modal-actions"></div>
     </div>
   </div>
+
+  <dialog id="returnDateDialog" class="w-[min(24rem,calc(100%-2rem))] rounded-xl border border-slate-200 p-0 shadow-2xl backdrop:bg-slate-900/50">
+    <form id="returnDateForm" class="p-5">
+      <h2 class="text-lg font-bold text-slate-900" data-i18n="returnDialogTitle">Confirm blazer return</h2>
+      <p class="mt-1 text-sm text-slate-600" data-i18n="returnDialogHelp">Enter the date the blazer actually came back. Two cleaning days will be reserved after this date.</p>
+      <label for="actualReturnDate" class="mt-4 block text-sm font-medium text-slate-700" data-i18n="actualReturnDate">Actual return date</label>
+      <input id="actualReturnDate" name="actualReturnDate" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" id="cancelReturnDate" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Cancel</button>
+        <button type="submit" class="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white" data-i18n="confirmReturned">Confirm returned</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="restorePreviewModal" class="detail-modal hidden" aria-hidden="true" role="dialog" aria-modal="true"
     aria-labelledby="restorePreviewTitle">
