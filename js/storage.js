@@ -114,24 +114,24 @@ export function saveRentals(items) {
   return rentalQueue;
 }
 
-export function updateRentalStatus(id, status) {
+export function updateRentalStatus(id, status, extraFields = {}) {
   try { ensureReady(); } catch (error) { return Promise.reject(error); }
   const rentalRef = doc(db, RENTAL_RECORDS, String(id).replaceAll('/', '-'));
   rentalQueue = rentalQueue.then(async () => {
     if (!navigator.onLine) {
-      await setDoc(rentalRef, { id: String(id), status, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(rentalRef, { id: String(id), status, ...extraFields, updatedAt: serverTimestamp() }, { merge: true });
       const cached = rentalCache.get(String(id));
-      if (cached) rentalCache.set(String(id), { ...cached, status });
+      if (cached) rentalCache.set(String(id), { ...cached, status, ...extraFields });
       return;
     }
     await runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(rentalRef);
       if (!snapshot.exists()) throw new Error('This booking no longer exists. Refresh and try again.');
       if (snapshot.data().status !== 'Pending') throw new Error('This booking was already updated in another session.');
-      transaction.update(rentalRef, { status, updatedAt: serverTimestamp() });
+      transaction.update(rentalRef, { status, ...extraFields, updatedAt: serverTimestamp() });
     });
     const cached = rentalCache.get(String(id));
-    if (cached) rentalCache.set(String(id), { ...cached, status });
+    if (cached) rentalCache.set(String(id), { ...cached, status, ...extraFields });
   });
   return rentalQueue;
 }

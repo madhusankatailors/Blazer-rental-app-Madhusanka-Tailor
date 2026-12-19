@@ -111,7 +111,12 @@ const els = {
   calendarGrid: $('calendarGrid'),
   calendarSelectedDate: $('calendarSelectedDate'),
   calendarEvents: $('calendarEvents'),
+  returnDateDialog: $('returnDateDialog'),
+  returnDateForm: $('returnDateForm'),
+  actualReturnDate: $('actualReturnDate'),
+  cancelReturnDate: $('cancelReturnDate'),
 };
+const CLEANING_DAYS = 2;
 
 function todayISO() {
   return new Date().toISOString().split('T')[0];
@@ -565,6 +570,31 @@ function getFormData() {
   };
 }
 
+function findBlazerConflicts(data, excludeId = '') {
+  const conflicts = [];
+  const seen = new Set();
+  for (const blazer of data.blazers) {
+    const code = String(blazer.blazerCode || '').trim();
+    if (!code) continue;
+    const key = code.toLowerCase();
+    if (seen.has(key)) conflicts.push(`${code} is listed more than once in this booking`);
+    seen.add(key);
+    const existing = rentals.find((item) => {
+      if (item.id === excludeId || !(item.blazers || []).some((entry) => String(entry.blazerCode || '').trim().toLowerCase() === key)) return false;
+      if (!item.pickupDate || !item.returnDate) return false;
+      const lateAndNotReturned = item.status !== 'Returned' && isOverdue(item);
+      const unavailableThrough = lateAndNotReturned ? null : addDays(item.actualReturnDate || item.returnDate, CLEANING_DAYS);
+      return data.pickupDate <= (unavailableThrough || '9999-12-31') && data.returnDate >= item.pickupDate;
+    });
+    if (existing) {
+      const lateAndNotReturned = existing.status !== 'Returned' && isOverdue(existing);
+      const lastBlockedDay = addDays(existing.actualReturnDate || existing.returnDate, CLEANING_DAYS);
+      conflicts.push(`${code}: ${existing.customerName} has this blazer booked ${formatDate(existing.pickupDate)}–${formatDate(existing.returnDate)}${lateAndNotReturned ? ' and it has not been returned yet' : `; available from ${formatDate(addDays(lastBlockedDay, 1))}`}`);
+    }
+  }
+  return conflicts;
+}
+
 function refreshPhoneValidation() {
   const messages = {
     progress: (count) => t('phoneDigitsProgress', { count }),
@@ -991,6 +1021,10 @@ function renderDetailModalBlazers(rental) {
 function buildReceiptHtml(rental) {
   const blazers = Array.isArray(rental.blazers) && rental.blazers.length ? rental.blazers : [{ blazerCode: rental.blazerCode || '—', colorName: rental.colorName || '—', colorType: rental.colorType || 'Dark Color' }];
   const balance = getRentalBalance(rental);
+  const receiptFontFamily = document.documentElement.lang === 'si'
+    ? '"Noto Sans Sinhala", "Iskoola Pota", "Nirmala UI", Arial, sans-serif'
+    : 'Arial, Helvetica, sans-serif';
+  const receiptLineHeight = document.documentElement.lang === 'si' ? '1.5' : 'normal';
   const formatReceiptAmount = (amount) => Number(amount || 0).toLocaleString('en-LK');
   const isPaidInFull = Number(rental.totalPrice || 0) > 0 && balance <= 0;
   const rows = blazers.map((blazer, index) => `
@@ -1011,7 +1045,7 @@ function buildReceiptHtml(rental) {
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #fff; }
-        .billing-paper { position: relative; width: 148mm; min-height: 210mm; padding: 6.5mm 7mm 6mm; background: #fff; color: #25211d; font-family: Arial, Helvetica, sans-serif; }
+        .billing-paper { position: relative; width: 148mm; min-height: 210mm; padding: 6.5mm 7mm 6mm; background: #fff; color: #25211d; font-family: ${receiptFontFamily}; line-height: ${receiptLineHeight}; }
         .billing-paper-header { display: grid; grid-template-columns: 30mm 1fr; align-items: center; gap: 4mm; min-height: 27mm; }
         .billing-paper-logo-wrap { display: flex; align-items: center; justify-content: center; }
         .billing-paper-logo { display: block; width: 28mm; height: auto; }
@@ -1096,6 +1130,9 @@ async function downloadRentalReceipt(rental, { shareOnly = false } = {}) {
 
   const safeName = (rental.customerName || 'customer').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'receipt';
   try {
+    if (document.documentElement.lang === 'si' && document.fonts?.load) {
+      await document.fonts.load('14px "Noto Sans Sinhala"');
+    }
     const paper = receipt.querySelector('.billing-paper') || receipt;
     const canvas = await window.html2canvas(paper, {
       scale: 2.4,
@@ -1195,6 +1232,10 @@ function closeRentalReceiptPreview() {
 
 function renderDetailModalContent(rental) {
   const balance = getRentalBalance(rental);
+  const phoneKey = normalizeCustomerPhone(rental.phoneNumber);
+  const customerRentals = rentals
+    .filter((item) => item.id !== rental.id && phoneKey && normalizeCustomerPhone(item.phoneNumber) === phoneKey)
+    .sort((a, b) => b.bookingDate.localeCompare(a.bookingDate));
   return `
     <div class="detail-modal-section">
       <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -1216,7 +1257,7 @@ function renderDetailModalContent(rental) {
         </div>
         <div class="detail-field">
           <dt>${escapeHtml(t('labelReturnDate'))}</dt>
-          <dd class="font-semibold">${formatDate(rental.returnDate)}</dd>
+          <dd class="font-semibold">${formatDate(rental.returnDate)}${rental.actualReturnDate ? `<span class="block text-xs font-normal text-emerald-700">Actually returned ${formatDate(rental.actualReturnDate)} · cleaning until ${formatDate(addDays(rental.actualReturnDate, CLEANING_DAYS))}</span>` : ''}</dd>
         </div>
         <div class="detail-field">
           <dt>${escapeHtml(t('labelDepositType'))}</dt>
@@ -1259,6 +1300,15 @@ function renderDetailModalContent(rental) {
     </div>` : ''}
 
     <div class="detail-modal-section">
+      <h3 class="detail-section-title">Customer rental history <span class="text-xs font-normal text-slate-500">(${customerRentals.length + 1} bookings)</span></h3>
+      ${[rental, ...customerRentals].length ? `<div class="space-y-2">${[rental, ...customerRentals].map((item) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <div><strong>${formatDate(item.bookingDate)}</strong><span class="ml-2 text-slate-600">${escapeHtml(formatBlazerCodes(item))}</span><div class="text-xs text-slate-500">${formatDate(item.pickupDate)} – ${formatDate(item.actualReturnDate || item.returnDate)}${item.actualReturnDate ? ' (actual return)' : ''}</div></div>
+          <div class="flex flex-col items-end gap-2">${renderStatusBadge(item)}<span class="font-medium">${formatCurrency(item.totalPrice)}</span><button type="button" data-action="rebook" data-id="${escapeHtml(item.id)}" class="rounded-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">${escapeHtml(t('Rebook'))}</button></div>
+        </div>`).join('')}</div>` : '<p class="text-sm text-slate-500">No previous rentals for this phone number.</p>'}
+    </div>
+
+    <div class="detail-modal-section">
       <h3 class="detail-section-title">${escapeHtml(t('labelStatus'))}</h3>
       <div class="flex flex-wrap items-center gap-2">
         ${renderStatusBadge(rental)}
@@ -1266,6 +1316,44 @@ function renderDetailModalContent(rental) {
       </div>
     </div>
   `;
+}
+
+function normalizeCustomerPhone(value) {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.startsWith('0094')) digits = `0${digits.slice(4)}`;
+  else if (digits.startsWith('94') && digits.length >= 11) digits = `0${digits.slice(2)}`;
+  return digits;
+}
+
+function findCustomerByPhone(value) {
+  const key = normalizeCustomerPhone(value);
+  return key ? rentals.find((item) => normalizeCustomerPhone(item.phoneNumber) === key) : null;
+}
+
+function startRebooking(rentalId) {
+  const previous = rentals.find((item) => item.id === rentalId);
+  if (!previous) return;
+  closeDetailModal();
+  resetForm();
+  els.customerName.value = previous.customerName || '';
+  els.phoneNumber.value = previous.phoneNumber || '';
+  if (previous.phoneNumber2) {
+    setSecondPhoneVisible(true);
+    els.phoneNumber2.value = previous.phoneNumber2;
+  }
+  renderBlazerRows((previous.blazers || []).map((blazer) => ({
+    blazerCode: blazer.blazerCode || '',
+    colorName: blazer.colorName || '',
+    colorType: blazer.colorType || 'Dark Color',
+    customPrice: blazer.customPrice ?? '',
+  })));
+  els.bookingDate.value = todayISO();
+  els.pickupDate.value = '';
+  els.returnDate.value = '';
+  els.status.value = 'Pending';
+  updateTotalPriceFromBlazers();
+  updateFormLabels();
+  setBookingFormVisible(true);
 }
 
 function openDetailModal(rentalId) {
@@ -1300,6 +1388,36 @@ function refreshDetailModalIfOpen() {
   els.detailModalTitle.textContent = rental.customerName;
   els.detailModalBody.innerHTML = renderDetailModalContent(rental);
   els.detailModalActions.innerHTML = renderActionButtons(rental, true);
+}
+
+function requestActualReturnDate() {
+  if (!els.returnDateDialog || !els.returnDateForm || !els.actualReturnDate) return Promise.resolve(todayISO());
+  els.actualReturnDate.value = todayISO();
+  els.actualReturnDate.max = todayISO();
+  return new Promise((resolve) => {
+    let confirmed = false;
+    const cleanup = () => {
+      els.returnDateForm.removeEventListener('submit', onSubmit);
+      els.returnDateDialog.removeEventListener('close', onClose);
+      els.cancelReturnDate.removeEventListener('click', onCancel);
+    };
+    const onSubmit = (event) => {
+      event.preventDefault();
+      if (!els.actualReturnDate.value) return;
+      confirmed = true;
+      els.returnDateDialog.close();
+    };
+    const onCancel = () => els.returnDateDialog.close();
+    const onClose = () => {
+      const value = confirmed ? els.actualReturnDate.value : null;
+      cleanup();
+      resolve(value);
+    };
+    els.returnDateForm.addEventListener('submit', onSubmit);
+    els.returnDateDialog.addEventListener('close', onClose);
+    els.cancelReturnDate.addEventListener('click', onCancel);
+    els.returnDateDialog.showModal();
+  });
 }
 
 function renderRentalCard(rental) {
@@ -1894,6 +2012,12 @@ async function handleSubmit(e) {
   }
 
   const editId = els.editId.value;
+  const blazerConflicts = findBlazerConflicts(data, editId);
+  if (blazerConflicts.length) {
+    await showAppNotice(t('dialogErrorTitle'), blazerConflicts.join('\n'), { confirmText: t('dialogOK') });
+    return;
+  }
+
   if (editId) {
     const idx = rentals.findIndex((r) => r.id === editId);
     if (idx !== -1) {
@@ -1901,6 +2025,12 @@ async function handleSubmit(e) {
     }
   } else {
     rentals.push(sanitizeRentalForSave({ id: generateId(), ...data }));
+    currentPage = 1;
+    els.searchInput.value = '';
+    els.dateFrom.value = '';
+    els.dateTo.value = '';
+    activeQuickFilter = 'all';
+    renderQuickFilters();
   }
 
   setSubmitButtonLoading(true);
@@ -1910,6 +2040,8 @@ async function handleSubmit(e) {
       showToast(successMessage, 'success');
       resetForm();
       setBookingFormVisible(false);
+      render();
+      if (!editId) requestAnimationFrame(() => els.rentalsCards.querySelector('.rental-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     })
     .catch(() => {
       setSubmitButtonLoading(false);
@@ -1930,6 +2062,11 @@ async function handleTableClick(e) {
 
   if (action === 'view-details') {
     openDetailModal(id);
+    return;
+  }
+
+  if (action === 'rebook') {
+    startRebooking(id);
     return;
   }
 
@@ -1954,13 +2091,15 @@ async function handleTableClick(e) {
   };
 
   if (action === 'return') {
+    const actualReturnDate = await requestActualReturnDate();
+    if (!actualReturnDate) return;
     const rentalIndex = rentals.findIndex((item) => item.id === id);
     const previousRental = rentalIndex >= 0 ? { ...rentals[rentalIndex] } : null;
     if (rentalIndex >= 0) {
-      rentals[rentalIndex] = { ...rentals[rentalIndex], status: 'Returned' };
+      rentals[rentalIndex] = { ...rentals[rentalIndex], status: 'Returned', actualReturnDate };
     }
     setActionButtonLoading(btn, true);
-    updateRentalStatus(rental.id, 'Returned')
+    updateRentalStatus(rental.id, 'Returned', { actualReturnDate })
       .then(() => {
         showToast(t('toastBookingReturned'), 'success');
         afterAction();
@@ -2036,7 +2175,11 @@ function initEventListeners() {
   });
 
   els.form.addEventListener('submit', handleSubmit);
-  els.phoneNumber?.addEventListener('input', refreshPhoneValidation);
+  els.phoneNumber?.addEventListener('input', () => {
+    refreshPhoneValidation();
+    const match = findCustomerByPhone(els.phoneNumber.value);
+    if (match && !els.editId.value && !els.customerName.value.trim()) els.customerName.value = match.customerName;
+  });
   els.phoneNumber2?.addEventListener('input', refreshPhoneValidation);
   if (els.calendarTodayReminderToggle) {
     els.calendarTodayReminderToggle.checked = allowTodayPickupReminder;

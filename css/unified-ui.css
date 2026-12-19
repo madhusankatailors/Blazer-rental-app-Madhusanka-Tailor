@@ -83,3 +83,114 @@ body.rental-app :is(input,select,textarea),body#billingApp :is(input,select,text
 @media(min-width:768px){.mt-mobile-bottom-nav{display:none!important}}
 @media(max-width:370px){.mt-brand-copy strong{font-size:12px}.mt-brand-copy small{font-size:7px}.mt-page-meta h1{font-size:17px}.mt-new-booking{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.mt-mobile-bottom-nav *{animation:none!important;transition:none!important}}
+
+/* One brand and component system across Rentals, Billing and Shoes. */
+:root{
+  --mt-primary:#0c566b;
+  --mt-primary-dark:#083b4b;
+  --mt-primary-light:#e9f5f3;
+  --mt-canvas:#f4f7f7;
+  --mt-surface:#fff;
+  --mt-border:#d9e3e3;
+  --mt-ink:#19343b;
+  --mt-muted:#657a7e;
+  --mt-accent:#c69b54;
+  --mt-focus:#48a8a5;
+  --mt-radius:16px;
+  --mt-shadow:0 8px 26px rgba(25,52,59,.055);
+  --mt-shadow-raised:0 16px 42px rgba(25,52,59,.11);
+}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body.rental-app,body#billingApp,body.shoe-app{
+  background:radial-gradient(ellipse at 12% 0,rgba(226,241,238,.7),transparent 38rem),var(--mt-canvas);
+  color:var(--mt-ink);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body.shoe-app{--green:var(--mt-primary);--green-dark:var(--mt-primary-dark);--mint:var(--mt-primary-light)}
+body.auth-page{
+  background:radial-gradient(ellipse at 12% 8%,rgba(226,241,238,.92),transparent 30rem),
+    radial-gradient(ellipse at 100% 100%,rgba(238,230,211,.45),transparent 28rem),var(--mt-canvas);
+  color:var(--mt-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+html[lang="si"] body.rental-app,html[lang="si"] body#billingApp,html[lang="si"] body.shoe-app,html[lang="si"] body.auth-page{
+  font-family:"Noto Sans Sinhala","Iskoola Pota","Nirmala UI",sans-serif;
+  line-height:1.65;
+}
+body.auth-page>div{position:relative}
+body.auth-page>div>div.bg-white,body.auth-page>div.bg-white{
+  border-color:var(--mt-border);border-radius:20px;box-shadow:var(--mt-shadow-raised);
+}
+body.auth-page input{min-height:46px;border-color:#cbd9d8;border-radius:10px}
+body.auth-page input:focus{border-color:var(--mt-focus);box-shadow:0 0 0 3px rgba(72,168,165,.16);outline:0}
+body.rental-app main,body#billingApp main,body.shoe-app .shoe-main{padding-bottom:2rem}
+body.rental-app main>section,body#billingApp main>section,
+.shoe-app .workspace-card,.shoe-app .shoe-stat,.shoe-app .report-panel{
+  border-color:var(--mt-border)!important;
+  border-radius:var(--mt-radius)!important;
+  box-shadow:var(--mt-shadow)!important;
+}
+body.rental-app main>section,body#billingApp main>section{background:var(--mt-surface)}
+.shoe-app .shoe-stat,.shoe-app .workspace-card,.shoe-app .report-panel{background:var(--mt-surface)}
+.shoe-app .shoe-stat:before{background:linear-gradient(90deg,var(--mt-primary),#67aaa1)!important}
+.shoe-app .shoe-tabs{background:#f8fbfa;border-color:var(--mt-border)}
+.shoe-app .shoe-tab{border-radius:10px;color:#526b6f}
+.shoe-app .shoe-tab.active{background:var(--mt-primary)!important;color:white!important;box-shadow:0 4px 12px rgba(12,86,107,.2)!important}
+.shoe-app .shoe-primary,.shoe-app .shoe-tab.active,.mt-new-booking,
+.rental-app .bg-brand-600,#billingApp .bg-brand-600{
+  background:var(--mt-primary)!important;border-color:var(--mt-primary)!important;color:#fff!important;
+}
+.rental-app button.bg-brand-600,#billingApp button.bg-brand-600,
+.shoe-app .shoe-primary,body.auth-page button.bg-brand-600{
+  min-height:42px;border-radius:11px;font-weight:750;transition:background .18s,box-shadow .18s,transform .18s;
+}
+.shoe-app .shoe-primary:hover,.mt-new-booking:hover,
+.rental-app .hover\:bg-brand-700:hover,#billingApp .hover\:bg-brand-700:hover{
+  background:var(--mt-primary-dark)!important;border-color:var(--mt-primary-dark)!important;
+  box-shadow:0 7px 18px rgba(12,86,107,.19);
+}
+.rental-app .bg-brand-50,#billingApp .bg-brand-50{background:var(--mt-primary-light)!important}
+.rental-app .bg-brand-100,#billingApp .bg-brand-100{background:#d9eeeb!important}
+.rental-app .text-brand-600,#billingApp .text-brand-600,
+.rental-app .text-brand-700,#billingApp .text-brand-700{color:var(--mt-primary)!important}
+.rental-app .border-brand-300,#billingApp .border-brand-300{border-color:#9bcac4!important}
+.shoe-app .shoe-secondary,.rental-app button.border-slate-300,#billingApp button.border-slate-300{
+  border-radius:10px;border-color:var(--mt-border);color:#35545b;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+}
+.shoe-app .shoe-secondary:hover,.rental-app button.border-slate-300:hover,#billingApp button.border-slate-300:hover{
+  border-color:#9bbfbb;background:#f5faf9;
+}
+body.rental-app :is(input,select,textarea),body#billingApp :is(input,select,textarea),
+.shoe-app .shoe-input{
+  border-color:#cbd9d8;border-radius:10px;color:var(--mt-ink);
+  transition:border-color .18s,box-shadow .18s,background-color .18s;
+}
+body.rental-app :is(input,select,textarea):focus,body#billingApp :is(input,select,textarea):focus,
+.shoe-app .shoe-input:focus{
+  border-color:var(--mt-focus)!important;box-shadow:0 0 0 3px rgba(72,168,165,.16)!important;outline:0;
+}
+.billing-customer-profile,.billing-entry-wrap,.rental-card,.shoe-app .shoe-row{
+  border-color:var(--mt-border)!important;border-radius:13px!important;
+}
+.billing-customer-profile[open]{border-color:#a9d1cc!important;box-shadow:0 8px 24px rgba(25,52,59,.08)!important}
+.billing-customer-avatar{background:var(--mt-primary-light)!important;color:var(--mt-primary)!important}
+.billing-customer-phone{color:var(--mt-primary)!important}
+.billing-stat-card.bg-sky-50{background:#edf6f4!important;border-color:#cfe3df!important}
+.billing-stat-card.bg-sky-50 p{color:var(--mt-primary)!important}
+.table-scroll thead th,.billing-main table thead th,.shoe-table thead th{background:#edf4f3;color:#49636a}
+.rental-app .rounded-xl,.billing-main .rounded-xl,.shoe-app .rounded-xl{scroll-margin-top:1rem}
+.detail-modal-panel,.billing-customer-modal [role=dialog],.billing-preview-panel{
+  border-radius:20px;box-shadow:var(--mt-shadow-raised);
+}
+button,a,[role=button]{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(72,168,165,.32);outline-offset:2px;
+}
+@media(hover:hover){
+  .rental-app main>section,.billing-main>section,.shoe-app .workspace-card,.shoe-app .shoe-stat{
+    transition:box-shadow .2s ease,border-color .2s ease;
+  }
+  .shoe-app .shoe-stat:hover{transform:translateY(-2px);box-shadow:var(--mt-shadow-raised)!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
